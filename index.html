@@ -19,6 +19,10 @@
     <!-- Supabase JS Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+    <!-- jsQR & Tesseract.js (สำหรับตรวจสอบสลิปโอนเงินและชื่อธนาคาร) -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
     <script>
         tailwind.config = {
             theme: {
@@ -90,16 +94,16 @@
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
 
-    <!-- App Container (Mobile First Design) -->
-    <div class="max-w-md mx-auto bg-white/95 backdrop-blur-[2px] flex flex-col shadow-xl relative min-h-screen w-full z-10">
+    <!-- App Container (Responsive Portrait & Landscape for All Devices) -->
+    <div class="w-full max-w-md sm:max-w-xl md:max-w-3xl lg:max-w-4xl mx-auto bg-white/95 backdrop-blur-[2px] flex flex-col shadow-xl relative min-h-[100dvh] z-10 transition-all">
         
         <!-- Header -->
-        <header class="bg-gradient-to-r from-blue-400 to-cyan-400 text-white p-5 rounded-b-3xl shadow-md relative z-10 flex-shrink-0">
-            <div class="flex justify-between items-center mb-3 gap-2">
+        <header class="bg-gradient-to-r from-blue-400 to-cyan-400 text-white p-4 sm:p-5 rounded-b-3xl shadow-md relative z-10 flex-shrink-0">
+            <div class="flex flex-wrap justify-between items-center mb-2 sm:mb-3 gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <i class="ph-fill ph-star text-2xl text-yellow-300 flex-shrink-0"></i>
                     <div class="min-w-0">
-                        <h1 class="text-xl font-bold truncate leading-tight">สะสมแต้ม</h1>
+                        <h1 class="text-lg sm:text-xl font-bold truncate leading-tight">สะสมแต้ม</h1>
                         <!-- Live System Status Indicator -->
                         <div id="header-live-status" class="hidden flex items-center gap-1.5 mt-0.5">
                             <span class="relative flex h-2 w-2 flex-shrink-0">
@@ -129,23 +133,23 @@
             </div>
             
             <!-- Customer Point Summary -->
-            <div id="header-points-area" class="hidden bg-white/20 p-4 rounded-2xl backdrop-blur-sm border border-white/30 text-center mt-2">
-                <p class="text-sm font-medium mb-1">แต้มสะสมของคุณ <span id="display-username" class="font-bold text-yellow-200"></span></p>
-                <div class="flex justify-center items-end gap-1">
-                    <span id="display-user-points" class="text-4xl font-bold">0</span>
-                    <span class="text-lg pb-1">แต้ม</span>
+            <div id="header-points-area" class="hidden bg-white/20 p-3 sm:p-4 rounded-2xl backdrop-blur-sm border border-white/30 text-center mt-2 md:flex md:items-center md:justify-between md:px-6 md:text-left">
+                <p class="text-sm font-medium mb-1 md:mb-0">แต้มสะสมของคุณ <span id="display-username" class="font-bold text-yellow-200"></span></p>
+                <div class="flex justify-center md:justify-end items-end gap-1">
+                    <span id="display-user-points" class="text-3xl sm:text-4xl font-bold leading-none">0</span>
+                    <span class="text-base sm:text-lg pb-0.5">แต้ม</span>
                 </div>
             </div>
         </header>
 
         <!-- MAIN CONTENT AREA -->
-        <main id="main-content" class="flex-1 p-5 pb-24 overflow-y-auto relative z-0 flex flex-col">
+        <main id="main-content" class="flex-1 p-4 sm:p-5 pb-24 overflow-y-auto relative z-0 flex flex-col">
             
             <!-- ============================================== -->
             <!-- AUTHENTICATION / LOADING VIEW -->
             <!-- ============================================== -->
             <div id="auth-view" class="flex-1 flex flex-col justify-center items-center pb-8">
-                <div class="w-full bg-white p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100">
+                <div class="w-full max-w-md mx-auto bg-white p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100">
                     <div class="text-center mb-6">
                         <div id="auth-icon-container" class="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-3 transition-colors">
                             <i id="auth-icon" class="ph-fill ph-spinner-gap animate-spin text-3xl"></i>
@@ -188,96 +192,104 @@
             <!-- ============================================== -->
             <div id="customer-views" class="hidden flex-1">
                 
-                <!-- 1. Home / Upload Slip -->
-                <div id="view-cust-home" class="view-section space-y-4">
+                <!-- 1. Home / Upload Slip (2-Column in Landscape/Tablet/Desktop) -->
+                <div id="view-cust-home" class="view-section grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
 
-                    <!-- Cute Loyalty Stamp Card -->
-                    <div id="stamp-card-section" class="bg-gradient-to-br from-blue-50 via-white to-cyan-50 rounded-3xl p-4 border-2 border-blue-100 shadow-sm relative overflow-hidden">
-                        <!-- Decorative subtle circles -->
-                        <div class="w-20 h-20 bg-blue-100/40 rounded-full absolute -top-8 -right-8 pointer-events-none"></div>
-                        <div class="w-14 h-14 bg-cyan-100/40 rounded-full absolute -bottom-6 -left-6 pointer-events-none"></div>
+                    <!-- Left Column: Stamp Card + Store Banks -->
+                    <div class="space-y-4">
+                        <!-- Cute Loyalty Stamp Card -->
+                        <div id="stamp-card-section" class="bg-gradient-to-br from-blue-50 via-white to-cyan-50 rounded-3xl p-4 border-2 border-blue-100 shadow-sm relative overflow-hidden">
+                            <!-- Decorative subtle circles -->
+                            <div class="w-20 h-20 bg-blue-100/40 rounded-full absolute -top-8 -right-8 pointer-events-none"></div>
+                            <div class="w-14 h-14 bg-cyan-100/40 rounded-full absolute -bottom-6 -left-6 pointer-events-none"></div>
 
-                        <div class="relative z-10">
-                            <div class="flex justify-between items-center mb-3">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-sm">
-                                        <i class="ph-fill ph-seal-check text-lg"></i>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-3">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-sm">
+                                            <i class="ph-fill ph-seal-check text-lg"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="text-sm font-bold text-blue-900 leading-tight">บัตรสะสมแต้ม</h3>
+                                            <p id="stamp-card-subtitle" class="text-[11px] text-slate-500">สะสมครบ 10 ดวง แลกของรางวัลได้เลย!</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h3 class="text-sm font-bold text-blue-900 leading-tight">บัตรสะสมแต้ม</h3>
-                                        <p id="stamp-card-subtitle" class="text-[11px] text-slate-500">สะสมครบ 10 ดวง แลกของรางวัลได้เลย!</p>
-                                    </div>
+                                    <span id="stamp-card-badge" class="text-xs font-bold bg-blue-100 text-blue-600 px-2.5 py-1 rounded-full">0 / 10</span>
                                 </div>
-                                <span id="stamp-card-badge" class="text-xs font-bold bg-blue-100 text-blue-600 px-2.5 py-1 rounded-full">0 / 10</span>
-                            </div>
 
-                            <!-- 10 Stamp Slots (5x2 Grid) -->
-                            <div id="stamp-grid" class="grid grid-cols-5 gap-2.5 bg-white/80 p-3 rounded-2xl border border-dashed border-blue-200">
-                                <!-- Stamps injected safely via JS -->
-                            </div>
+                                <!-- 10 Stamp Slots (5x2 Grid) -->
+                                <div id="stamp-grid" class="grid grid-cols-5 gap-2 sm:gap-2.5 bg-white/80 p-3 rounded-2xl border border-dashed border-blue-200">
+                                    <!-- Stamps injected safely via JS -->
+                                </div>
 
-                            <div class="flex justify-between items-center mt-2.5 px-1">
-                                <span id="stamp-card-sheet" class="text-[11px] font-medium text-blue-600">บัตรใบที่ 1</span>
-                                <span id="stamp-card-hint" class="text-[11px] text-slate-400">1 สลิป = ปั๊ม 1 ดวง</span>
+                                <div class="flex justify-between items-center mt-2.5 px-1">
+                                    <span id="stamp-card-sheet" class="text-[11px] font-medium text-blue-600">บัตรใบที่ 1</span>
+                                    <span id="stamp-card-hint" class="text-[11px] text-slate-400">1 สลิป = ปั๊ม 1 ดวง</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Store Bank Accounts Box -->
+                        <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                            <p class="text-xs font-bold text-blue-900 mb-2 flex items-center gap-1.5">
+                                <i class="ph ph-bank text-blue-500 text-base"></i> บัญชีธนาคารสำหรับโอนเงิน
+                            </p>
+                            <div id="customer-bank-list" class="space-y-2 text-xs">
+                                <p class="text-slate-400">กำลังโหลดข้อมูลบัญชี...</p>
                             </div>
                         </div>
                     </div>
 
-                    <h2 class="text-lg font-bold text-blue-900 flex items-center gap-2">
-                        <i class="ph ph-upload-simple text-blue-500 text-xl"></i> อัปโหลดสลิปสะสมแต้ม
-                    </h2>
-                    
-                    <div id="slip-system-status-msg" class="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100 hidden flex items-center gap-2.5">
-                        <span class="relative flex h-2.5 w-2.5 flex-shrink-0">
-                            <span id="slip-status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                            <span id="slip-status-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 led-glow-red"></span>
-                        </span>
-                        <span id="slip-msg-text">ระบบสะสมแต้มปิดให้บริการชั่วคราว</span>
-                    </div>
-
-                    <!-- Store Bank Accounts Box -->
-                    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
-                        <p class="text-xs font-bold text-blue-900 mb-2 flex items-center gap-1.5">
-                            <i class="ph ph-bank text-blue-500 text-base"></i> บัญชีธนาคารสำหรับโอนเงิน
-                        </p>
-                        <div id="customer-bank-list" class="space-y-2 text-xs">
-                            <p class="text-slate-400">กำลังโหลดข้อมูลบัญชี...</p>
-                        </div>
-                    </div>
-
-                    <!-- Slip Upload Area -->
-                    <div id="slip-upload-area" class="bg-blue-50 border-2 border-dashed border-blue-200 rounded-2xl p-6 text-center transition-all hover:border-blue-400">
-                        <input type="file" id="slip-input" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                    <!-- Right Column: Slip Upload -->
+                    <div class="space-y-4">
+                        <h2 class="text-lg font-bold text-blue-900 flex items-center gap-2">
+                            <i class="ph ph-upload-simple text-blue-500 text-xl"></i> อัปโหลดสลิปสะสมแต้ม
+                        </h2>
                         
-                        <div class="flex justify-center mb-3">
-                            <span class="inline-flex items-center gap-1.5 bg-white/90 text-emerald-600 text-[11px] font-medium px-3 py-1 rounded-full shadow-xs border border-emerald-100">
-                                <span class="relative flex h-2 w-2">
-                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 led-glow-green"></span>
-                                </span>
-                                พร้อมรับสลิปอัตโนมัติ
+                        <div id="slip-system-status-msg" class="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100 hidden flex items-center gap-2.5">
+                            <span class="relative flex h-2.5 w-2.5 flex-shrink-0">
+                                <span id="slip-status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                <span id="slip-status-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 led-glow-red"></span>
                             </span>
+                            <span id="slip-msg-text">ระบบสะสมแต้มปิดให้บริการชั่วคราว</span>
                         </div>
 
-                        <div id="upload-prompt" class="cursor-pointer" onclick="document.getElementById('slip-input').click()">
-                            <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm text-blue-500">
-                                <i class="ph ph-image text-3xl"></i>
+                        <!-- Slip Upload Area -->
+                        <div id="slip-upload-area" class="bg-blue-50 border-2 border-dashed border-blue-200 rounded-2xl p-5 sm:p-6 text-center transition-all hover:border-blue-400">
+                            <input type="file" id="slip-input" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                            
+                            <div class="flex justify-center mb-3">
+                                <span class="inline-flex items-center gap-1.5 bg-white/90 text-emerald-600 text-[11px] font-medium px-3 py-1 rounded-full shadow-xs border border-emerald-100">
+                                    <span class="relative flex h-2 w-2">
+                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 led-glow-green"></span>
+                                    </span>
+                                    รับเฉพาะสลิปที่ตรงกับชื่อธนาคารร้าน
+                                </span>
                             </div>
-                            <p class="text-blue-900 font-medium">คลิกเพื่อเลือกรูปสลิป</p>
-                            <p class="text-sm text-slate-500 mt-1">1 สลิป = 1 แต้ม (บีบอัดอัตโนมัติ)</p>
-                        </div>
 
-                        <!-- Preview Area -->
-                        <div id="preview-area" class="hidden">
-                            <img id="slip-preview-img" src="" alt="Preview" class="max-h-52 mx-auto rounded-xl shadow-sm mb-3 object-contain bg-white">
-                            <p class="text-xs text-slate-500 mb-3" id="compress-info"></p>
-                            <div class="flex gap-2">
-                                <button type="button" id="btn-cancel-slip" onclick="resetUpload()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium hover:bg-slate-100 transition disabled:opacity-50">
-                                    ยกเลิก
-                                </button>
-                                <button type="button" id="btn-submit-slip" onclick="submitSlip()" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 shadow-md shadow-blue-500/30 transition disabled:opacity-50 disabled:cursor-wait">
-                                    ยืนยันอัปโหลด
-                                </button>
+                            <div id="upload-prompt" class="cursor-pointer" onclick="document.getElementById('slip-input').click()">
+                                <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm text-blue-500">
+                                    <i class="ph ph-image text-3xl"></i>
+                                </div>
+                                <p class="text-blue-900 font-medium">คลิกเพื่อเลือกรูปสลิปโอนเงิน</p>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-1">ระบบจะตรวจสลิปและชื่อธนาคารก่อนเพิ่ม 1 แต้ม</p>
+                            </div>
+
+                            <!-- Preview Area -->
+                            <div id="preview-area" class="hidden">
+                                <img id="slip-preview-img" src="" alt="Preview" class="max-h-52 mx-auto rounded-xl shadow-sm mb-3 object-contain bg-white">
+                                <p class="text-xs text-slate-500 mb-2" id="compress-info"></p>
+                                <!-- Slip Verification Progress / Status -->
+                                <div id="slip-verify-status" class="hidden text-xs px-3 py-2 rounded-xl mb-3 flex items-center justify-center gap-2 font-medium"></div>
+                                <div class="flex gap-2">
+                                    <button type="button" id="btn-cancel-slip" onclick="resetUpload()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium hover:bg-slate-100 transition disabled:opacity-50">
+                                        ยกเลิก
+                                    </button>
+                                    <button type="button" id="btn-submit-slip" onclick="submitSlip()" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 shadow-md shadow-blue-500/30 transition disabled:opacity-50 disabled:cursor-wait">
+                                        ยืนยันอัปโหลด
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -288,8 +300,8 @@
                     <h2 class="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
                         <i class="ph ph-gift text-blue-500 text-xl"></i> แลกของรางวัล
                     </h2>
-                    <div id="rewards-grid" class="grid grid-cols-2 gap-4">
-                        <p class="col-span-2 text-center text-slate-400 text-sm py-8">กำลังโหลดของรางวัล...</p>
+                    <div id="rewards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <p class="col-span-full text-center text-slate-400 text-sm py-8">กำลังโหลดของรางวัล...</p>
                     </div>
                 </div>
 
@@ -378,18 +390,22 @@
 
                     <!-- Overview: Grouped by Customer -->
                     <div id="admin-slips-overview" class="space-y-3">
-                        <div class="flex justify-between items-center">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
                             <h3 class="font-bold text-blue-900 text-sm">รายชื่อลูกค้าที่อัปโหลดสลิป</h3>
-                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-md" id="admin-slip-count">0 ใบ</span>
+                            <div class="flex items-center gap-1.5 text-xs">
+                                <span class="bg-amber-50 text-amber-600 border border-amber-200 px-2 py-1 rounded-md font-medium" id="admin-slip-pending-count">รอตรวจ 0</span>
+                                <span class="bg-emerald-50 text-emerald-600 border border-emerald-200 px-2 py-1 rounded-md font-medium" id="admin-slip-verified-count">ตรวจแล้ว 0</span>
+                                <span class="bg-blue-100 text-blue-700 px-2 py-1 rounded-md font-medium" id="admin-slip-count">รวม 0 ใบ</span>
+                            </div>
                         </div>
-                        <div id="admin-slip-list" class="space-y-3 pb-4">
-                            <p class="text-center text-slate-400 text-sm py-4">กำลังโหลดรายการสลิป...</p>
+                        <div id="admin-slip-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-4">
+                            <p class="col-span-full text-center text-slate-400 text-sm py-4">กำลังโหลดรายการสลิป...</p>
                         </div>
                     </div>
 
                     <!-- Detail: All Slips of Selected Customer -->
                     <div id="admin-slips-detail" class="hidden space-y-3 fade-in">
-                        <div class="bg-white p-3.5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between gap-2">
+                        <div class="bg-white p-3.5 rounded-2xl border border-blue-100 shadow-sm flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <button type="button" onclick="backToSlipsOverview()" class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 transition flex items-center justify-center flex-shrink-0" title="กลับไปหน้ารวม">
                                     <i class="ph ph-arrow-left text-lg"></i>
@@ -406,7 +422,14 @@
                             </div>
                         </div>
 
-                        <div id="admin-slip-detail-grid" class="grid grid-cols-2 gap-3 pb-4">
+                        <!-- Filter Pills: All / Pending / Verified -->
+                        <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+                            <button type="button" onclick="setSlipStatusFilter('all')" id="filter-slip-all" class="slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-blue-500 text-white transition whitespace-nowrap">ทั้งหมด</button>
+                            <button type="button" onclick="setSlipStatusFilter('pending')" id="filter-slip-pending" class="slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-600 border border-amber-200 transition whitespace-nowrap">รอตรวจ</button>
+                            <button type="button" onclick="setSlipStatusFilter('verified')" id="filter-slip-verified" class="slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-200 transition whitespace-nowrap">ตรวจแล้ว</button>
+                        </div>
+
+                        <div id="admin-slip-detail-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pb-4">
                             <!-- Customer slips injected safely via JS -->
                         </div>
                     </div>
@@ -418,8 +441,8 @@
                         <h3 class="font-bold text-blue-900 text-sm">รายชื่อลูกค้าทั้งหมด</h3>
                         <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-md" id="admin-user-count">0 คน</span>
                     </div>
-                    <div id="admin-user-list" class="space-y-3 pb-4">
-                        <p class="text-center text-slate-400 text-sm py-4">กำลังโหลดข้อมูลลูกค้า...</p>
+                    <div id="admin-user-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-4">
+                        <p class="col-span-full text-center text-slate-400 text-sm py-4">กำลังโหลดข้อมูลลูกค้า...</p>
                     </div>
                 </div>
 
@@ -431,14 +454,16 @@
                             <button type="button" id="btn-cancel-edit-bank" onclick="resetBankForm()" class="hidden text-xs text-slate-500 hover:text-red-500">ยกเลิกแก้ไข</button>
                         </div>
                         <input type="hidden" id="bank-edit-id">
-                        <input type="text" id="bank-name" placeholder="ชื่อธนาคาร (เช่น กสิกรไทย)" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
-                        <input type="text" id="bank-acc-name" placeholder="ชื่อบัญชี" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
-                        <input type="text" id="bank-acc-number" placeholder="เลขบัญชี" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input type="text" id="bank-name" placeholder="ชื่อธนาคาร (เช่น กสิกรไทย)" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
+                            <input type="text" id="bank-acc-name" placeholder="ชื่อบัญชี" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
+                            <input type="text" id="bank-acc-number" placeholder="เลขบัญชี" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
+                        </div>
                         <button type="submit" id="btn-add-bank" class="w-full py-2.5 bg-blue-500 text-white rounded-xl font-medium hover:bg-blue-600 shadow-md shadow-blue-500/30 transition text-sm disabled:opacity-50">
                             <i class="ph ph-plus mr-1"></i> เพิ่มบัญชี
                         </button>
                     </form>
-                    <div id="admin-bank-list" class="space-y-3 pb-4"></div>
+                    <div id="admin-bank-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-4"></div>
                 </div>
 
                 <!-- 5. Manage Rewards -->
@@ -449,32 +474,32 @@
                             <button type="button" id="btn-cancel-edit-reward" onclick="resetRewardForm()" class="hidden text-xs text-slate-500 hover:text-red-500">ยกเลิกแก้ไข</button>
                         </div>
                         <input type="hidden" id="reward-edit-id">
-                        <input type="text" id="reward-name" placeholder="ชื่อของรางวัล" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
-                        <div class="flex gap-3">
-                            <input type="number" id="reward-points" placeholder="แต้มที่ใช้" required min="1" class="w-1/2 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
-                            <input type="number" id="reward-stock" placeholder="จำนวน (ชิ้น)" required min="0" class="w-1/2 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input type="text" id="reward-name" placeholder="ชื่อของรางวัล" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
+                            <input type="number" id="reward-points" placeholder="แต้มที่ใช้" required min="1" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
+                            <input type="number" id="reward-stock" placeholder="จำนวน (ชิ้น)" required min="0" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
                         </div>
                         <button type="submit" id="btn-add-reward" class="w-full py-2.5 bg-cyan-500 text-white rounded-xl font-medium hover:bg-cyan-600 shadow-md shadow-cyan-500/30 transition text-sm disabled:opacity-50">
                             <i class="ph ph-plus mr-1"></i> เพิ่มของรางวัล
                         </button>
                     </form>
-                    <div id="admin-reward-list" class="space-y-3 pb-4"></div>
+                    <div id="admin-reward-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-4"></div>
                 </div>
 
             </div>
         </main>
 
         <!-- Customer Bottom Navigation -->
-        <nav id="customer-nav" class="hidden bg-white border-t border-slate-100 px-6 py-3 flex justify-between items-center fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-20 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
-            <button type="button" onclick="switchCustomerTab('home')" class="nav-btn flex flex-col items-center gap-1 text-blue-500 w-16" data-target="home">
+        <nav id="customer-nav" class="hidden bg-white border-t border-slate-100 px-6 py-2.5 sm:py-3 flex justify-around items-center fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md sm:max-w-xl md:max-w-3xl lg:max-w-4xl z-20 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
+            <button type="button" onclick="switchCustomerTab('home')" class="nav-btn flex flex-col items-center gap-1 text-blue-500 w-20" data-target="home">
                 <i class="ph-fill ph-house text-2xl transition-transform"></i>
                 <span class="text-[10px] font-medium">หน้าหลัก</span>
             </button>
-            <button type="button" onclick="switchCustomerTab('rewards')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-blue-400 transition w-16" data-target="rewards">
+            <button type="button" onclick="switchCustomerTab('rewards')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-blue-400 transition w-20" data-target="rewards">
                 <i class="ph ph-gift text-2xl transition-transform"></i>
                 <span class="text-[10px] font-medium">ของรางวัล</span>
             </button>
-            <button type="button" onclick="switchCustomerTab('history')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-blue-400 transition w-16" data-target="history">
+            <button type="button" onclick="switchCustomerTab('history')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-blue-400 transition w-20" data-target="history">
                 <i class="ph ph-clock-counter-clockwise text-2xl transition-transform"></i>
                 <span class="text-[10px] font-medium">ประวัติ</span>
             </button>
@@ -487,39 +512,47 @@
     <!-- ============================================== -->
 
     <!-- 1. Slip Full Image Modal -->
-    <div id="slip-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" onclick="closeModal('slip-modal')">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3" onclick="event.stopPropagation()">
-            <div class="flex justify-between items-center">
-                <div>
-                    <h3 id="slip-modal-user" class="font-bold text-blue-900 text-sm">สลิปจากลูกค้า</h3>
+    <div id="slip-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onclick="closeModal('slip-modal')">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-5 shadow-2xl space-y-3" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center gap-2">
+                <div class="min-w-0">
+                    <h3 id="slip-modal-user" class="font-bold text-blue-900 text-sm truncate">สลิปจากลูกค้า</h3>
                     <p id="slip-modal-date" class="text-[11px] text-slate-400"></p>
                 </div>
-                <button type="button" onclick="closeModal('slip-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
-                    <i class="ph ph-x"></i>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <span id="slip-modal-status-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600">รอตรวจ</span>
+                    <button type="button" onclick="closeModal('slip-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
+                        <i class="ph ph-x"></i>
+                    </button>
+                </div>
+            </div>
+            <img id="slip-modal-img" src="" alt="Slip" class="w-full max-h-[58dvh] object-contain rounded-2xl bg-slate-50 border border-slate-100">
+            <div id="slip-modal-actions" class="flex gap-2 pt-1">
+                <button type="button" id="btn-modal-toggle-status" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition flex items-center justify-center gap-1.5">
+                    <i class="ph ph-check-circle text-lg"></i> ทำเครื่องหมายว่าตรวจแล้ว
                 </button>
             </div>
-            <img id="slip-modal-img" src="" alt="Slip" class="w-full max-h-[65vh] object-contain rounded-2xl bg-slate-50 border border-slate-100">
         </div>
     </div>
 
     <!-- 2. Edit Customer Modal -->
-    <div id="edit-user-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" onclick="closeModal('edit-user-modal')">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl" onclick="event.stopPropagation()">
+    <div id="edit-user-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onclick="closeModal('edit-user-modal')">
+        <div class="bg-white rounded-3xl max-w-sm w-full max-h-[92dvh] overflow-y-auto p-5 shadow-2xl" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="font-bold text-blue-900">แก้ไขข้อมูลลูกค้า</h3>
                 <button type="button" onclick="closeModal('edit-user-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
                     <i class="ph ph-x"></i>
                 </button>
             </div>
-            <form onsubmit="saveUserEdit(event)" class="space-y-3">
+            <form id="edit-user-form" onsubmit="saveUserEdit(event)" class="space-y-3">
                 <input type="hidden" id="edit-user-id">
                 <div>
-                    <label for="edit-user-name" class="block text-xs font-medium text-slate-600 mb-1">ชื่อผู้ใช้</label>
-                    <input type="text" id="edit-user-name" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 text-sm">
+                    <label for="edit-user-name" class="block text-xs font-medium text-slate-600 mb-1">ชื่อผู้ใช้ (Username)</label>
+                    <input type="text" id="edit-user-name" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
                 </div>
                 <div>
                     <label for="edit-user-points" class="block text-xs font-medium text-slate-600 mb-1">แต้มสะสม</label>
-                    <input type="number" id="edit-user-points" required min="0" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 text-sm">
+                    <input type="number" id="edit-user-points" required min="0" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:bg-white transition text-sm">
                 </div>
                 <div class="flex gap-2 pt-2">
                     <button type="button" onclick="closeModal('edit-user-modal')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium">ยกเลิก</button>
@@ -530,8 +563,8 @@
     </div>
 
     <!-- 3. Customer History Modal (Admin View) -->
-    <div id="user-history-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" onclick="closeModal('user-history-modal')">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl flex flex-col max-h-[80vh]" onclick="event.stopPropagation()">
+    <div id="user-history-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onclick="closeModal('user-history-modal')">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl flex flex-col max-h-[85dvh]" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center mb-3">
                 <h3 id="user-history-title" class="font-bold text-blue-900 text-sm">ประวัติลูกค้า</h3>
                 <button type="button" onclick="closeModal('user-history-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
@@ -543,8 +576,8 @@
     </div>
 
     <!-- 4. Generic Confirm Modal -->
-    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" onclick="closeModal('confirm-modal')">
-        <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl text-center space-y-4" onclick="event.stopPropagation()">
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onclick="closeModal('confirm-modal')">
+        <div class="bg-white rounded-3xl max-w-xs w-full max-h-[92dvh] overflow-y-auto p-5 shadow-2xl text-center space-y-4" onclick="event.stopPropagation()">
             <div class="w-12 h-12 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto">
                 <i class="ph ph-trash text-2xl"></i>
             </div>
@@ -573,6 +606,7 @@
             isAdmin: false,
             adminViewMode: 'admin', // 'admin' หรือ 'customer' (เฉพาะแอดมินสลับได้)
             selectedSlipUserId: null, // เก็บ user_id ที่แอดมินกำลังกดเข้าไปตรวจสลิป
+            slipStatusFilter: 'all', // 'all' | 'pending' | 'verified'
             profile: null,
             settings: { system_enabled: true, acc_mode: 'slip' },
             storageUnavailable: false,
@@ -687,7 +721,7 @@
         }
 
         // ==========================================
-        // 2. SAFE DOM & UI HELPERS
+        // 2. SAFE DOM HELPERS & MODALS
         // ==========================================
         function el(tag, attrs, ...children) {
             const node = document.createElement(tag);
@@ -707,7 +741,7 @@
             for (const child of children) {
                 if (child == null) continue;
                 if (typeof child === 'string' || typeof child === 'number') {
-                    node.appendChild(document.createTextNode(String(child)));
+                    node.appendChild(document.createTextNode(child));
                 } else if (child instanceof Node) {
                     node.appendChild(child);
                 }
@@ -717,6 +751,7 @@
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const bgColor = type === 'success' ? 'bg-emerald-500' : (type === 'error' ? 'bg-red-500' : 'bg-blue-500');
             const icon = type === 'success' ? 'ph-check-circle' : (type === 'error' ? 'ph-x-circle' : 'ph-info');
 
@@ -741,33 +776,33 @@
         }
 
         function formatDate(dateString) {
+            if (!dateString) return '-';
             const d = new Date(dateString);
-            if (isNaN(d.getTime())) return '';
-            const pad = (n) => String(n).padStart(2, '0');
-            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            if (isNaN(d.getTime())) return '-';
+            return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
         }
 
-        function closeModal(id) {
-            const modal = document.getElementById(id);
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
             if (modal) modal.classList.add('hidden');
         }
 
-        function openConfirmModal(msg, onConfirm) {
-            document.getElementById('confirm-modal-msg').textContent = msg;
+        function openConfirmModal(message, onConfirm) {
+            document.getElementById('confirm-modal-msg').textContent = message;
             const okBtn = document.getElementById('btn-confirm-ok');
             okBtn.onclick = async () => {
                 closeModal('confirm-modal');
-                await onConfirm();
+                if (typeof onConfirm === 'function') await onConfirm();
             };
             document.getElementById('confirm-modal').classList.remove('hidden');
         }
 
         // ==========================================
-        // 3. AUTHENTICATION
+        // 3. AUTHENTICATION & SESSION MANAGEMENT
         // ==========================================
         async function handleSessionUpdate(session) {
             appState.session = session;
-            if (!session) {
+            if (!session || !session.user) {
                 appState.lastLoadedUserId = null;
                 appState.isAdmin = false;
                 appState.profile = null;
@@ -776,8 +811,7 @@
             }
 
             try {
-                appState.lastLoadedUserId = session.user.id;
-                // ดึงข้อมูลหลักพร้อมกันในรอบเดียวเพื่อความเร็วสูงสุด
+                // ดึงข้อมูลหลักทั้งหมดพร้อมกันในรอบเดียวเพื่อความเร็วสูงสุด
                 const [adminRes, profileRes, settingsRes, banksRes] = await Promise.all([
                     sbClient.rpc('is_admin'),
                     sbClient.from('profiles').select('*').eq('id', session.user.id).single(),
@@ -785,15 +819,29 @@
                     sbClient.from('banks').select('*').order('created_at', { ascending: false })
                 ]);
 
+                appState.lastLoadedUserId = session.user.id;
                 appState.isAdmin = !!adminRes.data;
                 appState.adminViewMode = appState.isAdmin ? 'admin' : 'customer';
-                appState.profile = profileRes.data || { id: session.user.id, points: 0, username: session.user.email.split('@')[0] };
-                appState.settings = settingsRes.data || { system_enabled: true, acc_mode: 'slip' };
-                if (banksRes.data) appState.cache.banks = banksRes.data;
+
+                if (profileRes.data) {
+                    appState.profile = profileRes.data;
+                } else {
+                    const fallbackName = (session.user.user_metadata && session.user.user_metadata.username)
+                        ? session.user.user_metadata.username
+                        : (session.user.email ? session.user.email.split('@')[0] : 'สมาชิก');
+                    appState.profile = { id: session.user.id, username: fallbackName, points: 0 };
+                }
+
+                if (settingsRes.data) {
+                    appState.settings = settingsRes.data;
+                }
+                if (banksRes.data) {
+                    appState.cache.banks = banksRes.data;
+                }
 
                 initUI();
-            } catch (e) {
-                console.error('Session load error:', e);
+            } catch (err) {
+                console.error('Session load error:', err);
                 appState.lastLoadedUserId = null;
                 appState.session = null;
                 appState.isAdmin = false;
@@ -827,7 +875,10 @@
 
         async function handleAuth(e) {
             e.preventDefault();
-            if (appState.isProcessing) return;
+            if (!sbClient) {
+                showToast('กำลังเชื่อมต่อระบบ กรุณารอสักครู่', 'info');
+                return;
+            }
 
             const email = document.getElementById('auth-email').value.trim();
             const password = document.getElementById('auth-password').value.trim();
@@ -839,7 +890,6 @@
                 return;
             }
 
-            appState.isProcessing = true;
             btn.disabled = true;
             btn.textContent = 'กำลังดำเนินการ...';
 
@@ -851,43 +901,98 @@
                         options: { data: { username: displayName || email.split('@')[0] } }
                     });
                     if (error) throw error;
-                    if (!data.session) {
-                        showToast('สมัครสมาชิกสำเร็จ! กรุณายืนยันอีเมลหรือเข้าสู่ระบบ', 'success');
-                        toggleAuthMode();
+                    if (data && data.session) {
+                        showToast('สมัครสมาชิกและเข้าสู่ระบบสำเร็จ!', 'success');
+                        await handleSessionUpdate(data.session);
                     } else {
-                        showToast('สมัครสมาชิกสำเร็จ!', 'success');
+                        showToast('สมัครสมาชิกสำเร็จ! กรุณาตรวจสอบอีเมลหรือเข้าสู่ระบบ', 'success');
+                        toggleAuthMode();
                     }
                 } else {
-                    const { error } = await sbClient.auth.signInWithPassword({ email, password });
+                    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
                     if (error) throw error;
                     showToast('เข้าสู่ระบบสำเร็จ', 'success');
+                    if (data && data.session) {
+                        await handleSessionUpdate(data.session);
+                    }
                 }
                 document.getElementById('auth-form').reset();
             } catch (error) {
                 showToast(error.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'error');
             } finally {
-                appState.isProcessing = false;
                 btn.disabled = false;
                 btn.textContent = authMode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก';
             }
         }
 
         async function logout() {
+            if (!sbClient) return;
             await sbClient.auth.signOut();
+            appState.session = null;
+            appState.lastLoadedUserId = null;
+            appState.isAdmin = false;
+            appState.profile = null;
+            appState.selectedSlipUserId = null;
+            appState.cache = { banks: null, rewards: null, history: null, adminSlips: null, adminProfilesMap: {}, adminUsers: null };
             showToast('ออกจากระบบแล้ว', 'info');
+            initUI();
         }
 
         // ==========================================
-        // 4. UI ROUTING & VIEW SWITCHING
+        // 4. UI ROUTING & LIVE STATUS INDICATORS
         // ==========================================
-        function toggleAdminViewMode() {
-            // ตรวจสอบสิทธิ์แอดมินก่อนสลับหน้าเสมอ
-            if (!appState.isAdmin) {
-                showToast('เฉพาะแอดมินเท่านั้นที่เข้าถึงได้', 'error');
-                return;
+        function updateLiveStatusIndicators() {
+            const enabled = !!(appState.settings && appState.settings.system_enabled);
+            const mode = (appState.settings && appState.settings.acc_mode) ? appState.settings.acc_mode : 'slip';
+
+            const headerLive = document.getElementById('header-live-status');
+            const headerPing = document.getElementById('header-status-ping');
+            const headerDot = document.getElementById('header-status-dot');
+            const headerText = document.getElementById('header-status-text');
+
+            if (headerLive && appState.session) {
+                headerLive.classList.remove('hidden');
+                if (!enabled) {
+                    headerPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-red-300 opacity-80';
+                    headerDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-red-400 led-glow-red';
+                    headerText.textContent = 'ปิดระบบชั่วคราว';
+                } else if (mode === 'manual') {
+                    headerPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-80';
+                    headerDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-amber-300 led-glow-amber';
+                    headerText.textContent = 'โหมดแอดมินเพิ่มแต้ม';
+                } else {
+                    headerPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-80';
+                    headerDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-300 led-glow-green';
+                    headerText.textContent = 'เปิดสะสมแต้ม';
+                }
+            } else if (headerLive) {
+                headerLive.classList.add('hidden');
             }
+
+            const adminPill = document.getElementById('admin-system-status-pill');
+            const adminPing = document.getElementById('admin-status-ping');
+            const adminDot = document.getElementById('admin-status-dot');
+            const adminLabel = document.getElementById('admin-status-label');
+            if (adminPill && adminPing && adminDot && adminLabel) {
+                if (enabled) {
+                    adminPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-600';
+                    adminPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+                    adminDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-500 led-glow-green';
+                    adminLabel.textContent = 'กำลังเปิดใช้งาน';
+                } else {
+                    adminPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-red-50 text-red-600';
+                    adminPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75';
+                    adminDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-red-500 led-glow-red';
+                    adminLabel.textContent = 'ปิดระบบชั่วคราว';
+                }
+            }
+        }
+
+        function toggleAdminViewMode() {
+            if (!appState.isAdmin) return;
             appState.adminViewMode = appState.adminViewMode === 'admin' ? 'customer' : 'admin';
             initUI();
+            showToast(appState.adminViewMode === 'admin' ? 'สลับเป็นหน้าจัดการแอดมิน' : 'สลับเป็นมุมมองฝั่งลูกค้า', 'info');
         }
 
         function initUI() {
@@ -897,11 +1002,10 @@
             const custNav = document.getElementById('customer-nav');
             const headerPoints = document.getElementById('header-points-area');
             const btnLogout = document.getElementById('btn-logout');
-            const btnSwitch = document.getElementById('btn-switch-view');
-            const switchLabel = document.getElementById('switch-view-label');
             const roleBadge = document.getElementById('role-badge');
             const roleDisplay = document.getElementById('current-role-display');
-            const headerLiveStatus = document.getElementById('header-live-status');
+            const btnSwitchView = document.getElementById('btn-switch-view');
+            const switchViewLabel = document.getElementById('switch-view-label');
 
             authView.classList.add('hidden');
             custViews.classList.add('hidden');
@@ -909,9 +1013,10 @@
             custNav.classList.add('hidden');
             headerPoints.classList.add('hidden');
             btnLogout.classList.add('hidden');
-            btnSwitch.classList.add('hidden');
             roleBadge.classList.add('hidden');
-            if (headerLiveStatus) headerLiveStatus.classList.add('hidden');
+            btnSwitchView.classList.add('hidden');
+
+            updateLiveStatusIndicators();
 
             if (!appState.session) {
                 const icon = document.getElementById('auth-icon');
@@ -926,44 +1031,40 @@
                 document.getElementById('auth-input-group').classList.remove('hidden');
                 document.getElementById('auth-form').classList.remove('hidden');
                 document.getElementById('auth-switch-block').classList.remove('hidden');
-                document.getElementById('auth-email').required = true;
-                document.getElementById('auth-password').required = true;
-
                 const btn = document.getElementById('auth-btn');
                 btn.textContent = authMode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก';
                 btn.onclick = null;
                 btn.disabled = false;
-
+                document.getElementById('auth-email').required = true;
+                document.getElementById('auth-password').required = true;
                 authView.classList.remove('hidden');
                 return;
             }
 
             btnLogout.classList.remove('hidden');
             roleBadge.classList.remove('hidden');
-            if (headerLiveStatus) headerLiveStatus.classList.remove('hidden');
-            updateLiveStatusIndicators();
 
-            // ปุ่มสลับโหมดแสดงเฉพาะแอดมินที่ผ่านการตรวจ is_admin() แล้วเท่านั้น
             if (appState.isAdmin) {
-                btnSwitch.classList.remove('hidden');
+                btnSwitchView.classList.remove('hidden');
+                roleDisplay.textContent = 'แอดมิน';
+            } else {
+                roleDisplay.textContent = 'ลูกค้า';
             }
 
             if (appState.isAdmin && appState.adminViewMode === 'admin') {
-                roleDisplay.textContent = 'แอดมิน';
-                switchLabel.textContent = 'ฝั่งลูกค้า';
+                switchViewLabel.textContent = 'ฝั่งลูกค้า';
                 adminViews.classList.remove('hidden');
                 renderAdminSettingsUI();
                 switchAdminTab('settings');
             } else {
-                roleDisplay.textContent = appState.isAdmin ? 'แอดมิน' : 'ลูกค้า';
-                switchLabel.textContent = 'หน้าแอดมิน';
+                if (appState.isAdmin) switchViewLabel.textContent = 'หน้าแอดมิน';
                 custViews.classList.remove('hidden');
                 custNav.classList.remove('hidden');
                 headerPoints.classList.remove('hidden');
 
                 const uname = (appState.profile && appState.profile.username) ? appState.profile.username : '';
-                const pts = (appState.profile && appState.profile.points) ? appState.profile.points : 0;
-                document.getElementById('display-username').textContent = `(${uname})`;
+                const pts = (appState.profile && typeof appState.profile.points === 'number') ? appState.profile.points : 0;
+                document.getElementById('display-username').textContent = uname ? `(${uname})` : '';
                 document.getElementById('display-user-points').textContent = pts;
 
                 renderCustomerUI();
@@ -972,14 +1073,14 @@
         }
 
         // ==========================================
-        // 5. CUSTOMER VIEWS & RENDERING
+        // 5. CUSTOMER UI & STAMP CARD
         // ==========================================
         function switchCustomerTab(tab) {
-            document.querySelectorAll('#customer-views .view-section').forEach(s => s.classList.add('hidden'));
-            const active = document.getElementById(`view-cust-${tab}`);
-            if (active) {
-                active.classList.remove('hidden');
-                active.classList.add('fade-in');
+            document.querySelectorAll('#customer-views .view-section').forEach(sec => sec.classList.add('hidden'));
+            const activeSec = document.getElementById(`view-cust-${tab}`);
+            if (activeSec) {
+                activeSec.classList.remove('hidden');
+                activeSec.classList.add('fade-in');
             }
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -997,142 +1098,85 @@
                 }
             });
 
-            if (tab === 'home') fetchCustomerBanks();
+            if (tab === 'home') {
+                renderStampCard(false);
+                fetchCustomerBanks();
+            }
             if (tab === 'rewards') fetchAndRenderRewards();
             if (tab === 'history') fetchAndRenderHistory();
+        }
+
+        function renderStampCard(animateNewest = false) {
+            const grid = document.getElementById('stamp-grid');
+            if (!grid) return;
+
+            const totalPoints = (appState.profile && typeof appState.profile.points === 'number') ? appState.profile.points : 0;
+            const sheetNumber = totalPoints === 0 ? 1 : Math.floor((totalPoints - 1) / 10) + 1;
+            const filledInSheet = totalPoints === 0 ? 0 : ((totalPoints - 1) % 10) + 1;
+
+            document.getElementById('stamp-card-badge').textContent = `${filledInSheet} / 10`;
+            document.getElementById('stamp-card-sheet').textContent = `บัตรใบที่ ${sheetNumber}`;
+            document.getElementById('stamp-card-subtitle').textContent =
+                filledInSheet === 10 ? 'ครบ 10 ดวงแล้ว! นำแต้มไปแลกของรางวัลได้เลย' : `สะสมอีก ${10 - filledInSheet} ดวง จะเต็มบัตรใบนี้`;
+
+            grid.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const isStamped = i <= filledInSheet;
+                const isNewest = animateNewest && i === filledInSheet;
+                const isFinalSlot = i === 10;
+
+                if (isStamped) {
+                    const stampEl = el('div', {
+                        className: `aspect-square rounded-full flex flex-col items-center justify-center relative border-2 ${isFinalSlot ? 'bg-gradient-to-br from-amber-300 to-yellow-400 border-amber-200 text-white shadow-md' : 'bg-gradient-to-br from-blue-400 to-cyan-400 border-blue-200 text-white shadow-sm'} ${isNewest ? 'stamp-pop ring-4 ring-blue-200' : ''}`
+                    },
+                        el('i', { className: `ph-fill ${isFinalSlot ? 'ph-crown' : 'ph-star'} text-lg sm:text-xl leading-none` }),
+                        el('span', { className: 'text-[9px] font-bold leading-none mt-0.5', textContent: `#${i}` })
+                    );
+                    grid.appendChild(stampEl);
+                } else {
+                    const emptyEl = el('div', {
+                        className: `aspect-square rounded-full flex flex-col items-center justify-center border-2 border-dashed ${isFinalSlot ? 'border-amber-300 bg-amber-50/60 text-amber-400' : 'border-blue-200 bg-slate-50/70 text-slate-300'}`
+                    },
+                        isFinalSlot
+                            ? el('i', { className: 'ph ph-gift text-lg' })
+                            : el('span', { className: 'text-xs font-bold', textContent: i })
+                    );
+                    grid.appendChild(emptyEl);
+                }
+            }
         }
 
         function renderCustomerUI() {
             const uploadArea = document.getElementById('slip-upload-area');
             const statusMsg = document.getElementById('slip-system-status-msg');
             const statusText = document.getElementById('slip-msg-text');
+            const statusPing = document.getElementById('slip-status-ping');
+            const statusDot = document.getElementById('slip-status-dot');
 
-            renderStampCard(false);
-            updateLiveStatusIndicators();
+            const enabled = !!(appState.settings && appState.settings.system_enabled);
+            const mode = (appState.settings && appState.settings.acc_mode) ? appState.settings.acc_mode : 'slip';
 
-            if (!appState.settings.system_enabled || appState.settings.acc_mode === 'manual') {
+            if (!enabled || mode === 'manual') {
                 uploadArea.classList.add('hidden');
                 statusMsg.classList.remove('hidden');
-                statusText.textContent = !appState.settings.system_enabled
-                    ? 'ระบบสะสมแต้มปิดให้บริการชั่วคราว'
-                    : 'กรุณาติดต่อแอดมินเพื่อเพิ่มแต้มสะสม';
+                if (!enabled) {
+                    statusMsg.className = 'bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100 flex items-center gap-2.5';
+                    statusPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75';
+                    statusDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 led-glow-red';
+                    statusText.textContent = 'ระบบสะสมแต้มปิดให้บริการชั่วคราว';
+                } else {
+                    statusMsg.className = 'bg-amber-50 text-amber-700 p-4 rounded-xl text-sm border border-amber-100 flex items-center gap-2.5';
+                    statusPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75';
+                    statusDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 led-glow-amber';
+                    statusText.textContent = 'ขณะนี้เป็นโหมดแอดมินเพิ่มแต้ม กรุณาแจ้งแอดมินเพื่อรับแต้ม';
+                }
             } else {
                 uploadArea.classList.remove('hidden');
                 statusMsg.classList.add('hidden');
             }
-        }
 
-        // อัปเดตไฟกระพริบแสดงสถานะระบบทุกจุด (Header, หน้าอัปโหลดสลิป, หน้าตั้งค่าแอดมิน)
-        function updateLiveStatusIndicators() {
-            const isEnabled = !!(appState.settings && appState.settings.system_enabled);
-            const isManual = appState.settings && appState.settings.acc_mode === 'manual';
-
-            // 1. Header Live Indicator
-            const hPing = document.getElementById('header-status-ping');
-            const hDot = document.getElementById('header-status-dot');
-            const hText = document.getElementById('header-status-text');
-            if (hPing && hDot && hText) {
-                if (!isEnabled) {
-                    hPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-red-300 opacity-80';
-                    hDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-red-400 led-glow-red';
-                    hText.textContent = 'ปิดระบบชั่วคราว';
-                } else if (isManual) {
-                    hPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-200 opacity-80';
-                    hDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-amber-300 led-glow-amber';
-                    hText.textContent = 'โหมดแอดมินเพิ่มแต้ม';
-                } else {
-                    hPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-80';
-                    hDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-300 led-glow-green';
-                    hText.textContent = 'เปิดสะสมแต้ม';
-                }
-            }
-
-            // 2. Customer Slip Status Dot
-            const sPing = document.getElementById('slip-status-ping');
-            const sDot = document.getElementById('slip-status-dot');
-            const sBox = document.getElementById('slip-system-status-msg');
-            if (sPing && sDot && sBox) {
-                if (!isEnabled) {
-                    sBox.className = 'bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100 flex items-center gap-2.5' + (sBox.classList.contains('hidden') ? ' hidden' : '');
-                    sPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75';
-                    sDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 led-glow-red';
-                } else if (isManual) {
-                    sBox.className = 'bg-amber-50 text-amber-700 p-4 rounded-xl text-sm border border-amber-100 flex items-center gap-2.5' + (sBox.classList.contains('hidden') ? ' hidden' : '');
-                    sPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75';
-                    sDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 led-glow-amber';
-                }
-            }
-
-            // 3. Admin Settings Status Pill
-            const aPill = document.getElementById('admin-system-status-pill');
-            const aPing = document.getElementById('admin-status-ping');
-            const aDot = document.getElementById('admin-status-dot');
-            const aLabel = document.getElementById('admin-status-label');
-            if (aPill && aPing && aDot && aLabel) {
-                if (isEnabled) {
-                    aPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-600';
-                    aPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
-                    aDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-500 led-glow-green';
-                    aLabel.textContent = isManual ? 'เปิดอยู่ (แอดมินเพิ่มเอง)' : 'เปิดใช้งานอยู่';
-                } else {
-                    aPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-red-50 text-red-600';
-                    aPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75';
-                    aDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-red-500 led-glow-red';
-                    aLabel.textContent = 'ปิดชั่วคราว';
-                }
-            }
-        }
-
-        // สร้างและอัปเดตบัตรสะสมแต้มแบบปั๊มสแตมป์ (10 ดวงต่อใบ)
-        function renderStampCard(animateNewest = false) {
-            const grid = document.getElementById('stamp-grid');
-            const badge = document.getElementById('stamp-card-badge');
-            const sheetEl = document.getElementById('stamp-card-sheet');
-            const subtitleEl = document.getElementById('stamp-card-subtitle');
-            if (!grid) return;
-
-            const totalPoints = (appState.profile && typeof appState.profile.points === 'number') ? appState.profile.points : 0;
-            const stampedCount = totalPoints === 0 ? 0 : (totalPoints % 10 === 0 ? 10 : totalPoints % 10);
-            const cardNumber = totalPoints === 0 ? 1 : Math.ceil(totalPoints / 10);
-
-            if (badge) badge.textContent = `${stampedCount} / 10`;
-            if (sheetEl) sheetEl.textContent = `บัตรใบที่ ${cardNumber}`;
-            if (subtitleEl) {
-                if (stampedCount === 10) {
-                    subtitleEl.textContent = 'เย้! ปั๊มครบ 10 ดวงแล้ว นำไปแลกของรางวัลได้เลย';
-                } else {
-                    subtitleEl.textContent = `อีก ${10 - stampedCount} ดวง จะปั๊มเต็มบัตรใบนี้!`;
-                }
-            }
-
-            grid.innerHTML = '';
-            for (let i = 1; i <= 10; i++) {
-                const isStamped = i <= stampedCount;
-                const isNewest = animateNewest && i === stampedCount;
-
-                if (isStamped) {
-                    const stampOuter = el('div', {
-                        className: `aspect-square rounded-full bg-gradient-to-br from-blue-400 to-cyan-400 p-1 shadow-sm flex items-center justify-center ${isNewest ? 'stamp-pop ring-4 ring-blue-200' : '-rotate-6'}`
-                    },
-                        el('div', {
-                            className: 'w-full h-full rounded-full border border-dashed border-white/80 flex flex-col items-center justify-center text-white'
-                        },
-                            el('i', { className: `ph-fill ${i === 10 ? 'ph-crown' : 'ph-star'} text-lg leading-none text-yellow-200 drop-shadow-xs` }),
-                            el('span', { className: 'text-[8px] font-bold leading-none mt-0.5 tracking-tight', textContent: 'ปั๊มแล้ว' })
-                        )
-                    );
-                    grid.appendChild(stampOuter);
-                } else {
-                    const emptySlot = el('div', {
-                        className: 'aspect-square rounded-full bg-blue-50/60 border-2 border-dashed border-blue-200 flex flex-col items-center justify-center text-blue-300'
-                    },
-                        i === 10
-                            ? el('i', { className: 'ph ph-gift text-lg text-blue-300' })
-                            : el('span', { className: 'text-xs font-bold', textContent: String(i) })
-                    );
-                    grid.appendChild(emptySlot);
-                }
-            }
+            renderStampCard(false);
+            fetchCustomerBanks();
         }
 
         function renderCustomerBanksUI(banks) {
@@ -1164,11 +1208,12 @@
                 container.innerHTML = '';
                 container.appendChild(el('p', { className: 'text-slate-400', textContent: 'กำลังโหลดข้อมูลบัญชี...' }));
             }
+
             try {
                 const { data: banks, error } = await sbClient.from('banks').select('*').order('created_at', { ascending: false });
                 if (!error && banks) {
                     appState.cache.banks = banks;
-                    renderCustomerBanksUI(appState.cache.banks);
+                    renderCustomerBanksUI(banks);
                 }
             } catch (e) {
                 if (!appState.cache.banks) {
@@ -1180,12 +1225,14 @@
 
         function renderRewardsGridUI(rewards) {
             const grid = document.getElementById('rewards-grid');
+            if (!grid) return;
             grid.innerHTML = '';
             if (!rewards || rewards.length === 0) {
-                grid.appendChild(el('p', { className: 'col-span-2 text-center text-slate-400 text-sm py-8', textContent: 'ยังไม่มีของรางวัลในขณะนี้' }));
+                grid.appendChild(el('p', { className: 'col-span-full text-center text-slate-400 text-sm py-8', textContent: 'ยังไม่มีของรางวัลในขณะนี้' }));
                 return;
             }
-            const currentPoints = (appState.profile && appState.profile.points) ? appState.profile.points : 0;
+
+            const currentPoints = (appState.profile && typeof appState.profile.points === 'number') ? appState.profile.points : 0;
             rewards.forEach(r => {
                 const canRedeem = currentPoints >= r.points && r.stock > 0;
                 const card = el('div', { className: 'bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center relative overflow-hidden' },
@@ -1217,7 +1264,7 @@
                 renderRewardsGridUI(appState.cache.rewards);
             } else {
                 grid.innerHTML = '';
-                grid.appendChild(el('p', { className: 'col-span-2 text-center text-slate-400 text-sm py-8', textContent: 'กำลังโหลดของรางวัล...' }));
+                grid.appendChild(el('p', { className: 'col-span-full text-center text-slate-400 text-sm py-8', textContent: 'กำลังโหลดของรางวัล...' }));
             }
 
             try {
@@ -1228,13 +1275,14 @@
             } catch (err) {
                 if (!appState.cache.rewards) {
                     grid.innerHTML = '';
-                    grid.appendChild(el('p', { className: 'col-span-2 text-center text-red-400 text-sm py-8', textContent: 'ไม่สามารถโหลดของรางวัลได้' }));
+                    grid.appendChild(el('p', { className: 'col-span-full text-center text-red-400 text-sm py-8', textContent: 'ไม่สามารถโหลดของรางวัลได้' }));
                 }
             }
         }
 
         function renderHistoryListUI(history) {
             const ul = document.getElementById('history-list');
+            if (!ul) return;
             ul.innerHTML = '';
             if (!history || history.length === 0) {
                 ul.appendChild(el('li', { className: 'p-8 text-center text-slate-400 text-sm', textContent: 'ยังไม่มีประวัติการทำรายการ' }));
@@ -1244,16 +1292,16 @@
                 const isEarn = h.type === 'earn';
                 ul.appendChild(
                     el('li', { className: 'p-4 flex items-center justify-between hover:bg-slate-50 transition' },
-                        el('div', { className: 'flex items-center gap-3' },
-                            el('div', { className: `w-10 h-10 rounded-full flex items-center justify-center ${isEarn ? 'bg-emerald-50 text-emerald-500' : 'bg-orange-50 text-orange-500'}` },
+                        el('div', { className: 'flex items-center gap-3 min-w-0' },
+                            el('div', { className: `w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${isEarn ? 'bg-emerald-50 text-emerald-500' : 'bg-orange-50 text-orange-500'}` },
                                 el('i', { className: `ph ${isEarn ? 'ph-trend-up' : 'ph-trend-down'} text-xl` })
                             ),
-                            el('div', {},
-                                el('p', { className: 'text-sm font-medium text-slate-700', textContent: h.action }),
+                            el('div', { className: 'min-w-0' },
+                                el('p', { className: 'text-sm font-medium text-slate-700 truncate', textContent: h.action }),
                                 el('p', { className: 'text-[10px] text-slate-400', textContent: formatDate(h.created_at) })
                             )
                         ),
-                        el('span', { className: `font-bold ${isEarn ? 'text-emerald-500' : 'text-orange-500'}`, textContent: `${isEarn ? '+' : '-'}${h.amount}` })
+                        el('span', { className: `font-bold flex-shrink-0 ${isEarn ? 'text-emerald-500' : 'text-orange-500'}`, textContent: `${isEarn ? '+' : '-'}${h.amount}` })
                     )
                 );
             });
@@ -1274,7 +1322,6 @@
                     .eq('user_id', appState.session.user.id)
                     .order('created_at', { ascending: false })
                     .limit(50);
-
                 if (error) throw error;
                 appState.cache.history = history || [];
                 renderHistoryListUI(appState.cache.history);
@@ -1287,9 +1334,199 @@
         }
 
         // ==========================================
-        // 6. CUSTOMER ACTIONS (SLIP UPLOAD & REDEEM)
+        // 6. CUSTOMER ACTIONS (SLIP VERIFY, UPLOAD & REDEEM)
         // ==========================================
         let currentCompressedImage = null;
+        let currentOriginalImage = null;
+
+        // คำพ้องและรหัสธนาคารไทยสำหรับตรวจสลิปให้ตรงกับชื่อธนาคารที่แอดมินตั้งไว้
+        const BANK_ALIASES = [
+            { code: '004', keywords: ['กสิกร', 'กสิกรไทย', 'kbank', 'kplus', 'k+', 'kasikorn'] },
+            { code: '014', keywords: ['ไทยพาณิชย์', 'scb', 'scbeasy'] },
+            { code: '002', keywords: ['กรุงเทพ', 'bangkokbank', 'bbl', 'bualuang', 'บัวหลวง'] },
+            { code: '006', keywords: ['กรุงไทย', 'krungthai', 'ktb', 'ktbnext'] },
+            { code: '025', keywords: ['กรุงศรี', 'krungsri', 'bay', 'kma'] },
+            { code: '011', keywords: ['ทหารไทย', 'ธนชาต', 'ttb', 'tmb', 'ทีทีบี'] },
+            { code: '030', keywords: ['ออมสิน', 'gsb', 'mymo'] },
+            { code: '034', keywords: ['ธกส', 'ธ.ก.ส', 'baac', 'เพื่อการเกษตร'] },
+            { code: '069', keywords: ['เกียรตินาคิน', 'kkp', 'kiatnakin'] },
+            { code: '024', keywords: ['ยูโอบี', 'uob'] },
+            { code: '022', keywords: ['ซีไอเอ็มบี', 'cimb'] },
+            { code: '067', keywords: ['ทิสโก้', 'tisco'] },
+            { code: '073', keywords: ['แลนด์แอนด์เฮ้าส์', 'lhbank'] },
+            { code: '066', keywords: ['อิสลาม', 'ibank'] },
+            { code: 'PP',  keywords: ['พร้อมเพย์', 'promptpay'] },
+            { code: 'TMN', keywords: ['ทรูมันนี่', 'truemoney', 'วอลเล็ท', 'wallet'] }
+        ];
+
+        const SLIP_REQUIRED_KEYWORDS = [
+            'โอนเงิน', 'โอนสำเร็จ', 'รายการสำเร็จ', 'ทำรายการสำเร็จ', 'สำเร็จ',
+            'รหัสอ้างอิง', 'เลขที่รายการ', 'เลขที่อ้างอิง', 'ค่าธรรมเนียม',
+            'บาท', 'จำนวนเงิน', 'จำนวน', 'ไปยัง', 'จาก', 'บัญชี',
+            'transfer', 'successful', 'completed', 'transaction', 'reference', 'ref', 'amount', 'thb', 'fee'
+        ];
+
+        function normalizeForMatch(str) {
+            return String(str || '')
+                .toLowerCase()
+                .replace(/[\s\-_.,:;/()]+/g, '');
+        }
+
+        function setSlipVerifyStatus(message, type) {
+            const box = document.getElementById('slip-verify-status');
+            if (!box) return;
+            if (!message) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            if (type === 'loading') {
+                box.className = 'text-xs px-3 py-2 rounded-xl mb-3 flex items-center justify-center gap-2 font-medium bg-blue-100/80 text-blue-700';
+                box.innerHTML = '';
+                box.appendChild(el('i', { className: 'ph ph-spinner-gap animate-spin text-base flex-shrink-0' }));
+                box.appendChild(el('span', { textContent: message }));
+            } else if (type === 'success') {
+                box.className = 'text-xs px-3 py-2 rounded-xl mb-3 flex items-center justify-center gap-2 font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+                box.innerHTML = '';
+                box.appendChild(el('i', { className: 'ph-fill ph-check-circle text-base flex-shrink-0' }));
+                box.appendChild(el('span', { textContent: message }));
+            } else {
+                box.className = 'text-xs px-3 py-2 rounded-xl mb-3 flex items-center justify-center gap-2 font-medium bg-red-50 text-red-600 border border-red-200';
+                box.innerHTML = '';
+                box.appendChild(el('i', { className: 'ph-fill ph-warning-circle text-base flex-shrink-0' }));
+                box.appendChild(el('span', { textContent: message }));
+            }
+        }
+
+        // สแกน QR Code จากภาพสลิปความละเอียดสูง
+        function scanSlipQRCode(img) {
+            try {
+                if (typeof window.jsQR !== 'function') return null;
+                const canvas = document.createElement('canvas');
+                const maxDim = 1200;
+                let w = img.width;
+                let h = img.height;
+                if (Math.max(w, h) > maxDim) {
+                    const scale = maxDim / Math.max(w, h);
+                    w = Math.round(w * scale);
+                    h = Math.round(h * scale);
+                }
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                const imageData = ctx.getImageData(0, 0, w, h);
+                const code = window.jsQR(imageData.data, w, h, { inversionAttempts: 'dontInvert' });
+                return code ? code.data : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // ตรวจสอบว่าเป็นสลิปธนาคารจริงและตรงกับชื่อธนาคารที่แอดมินระบุไว้
+        async function verifySlipMatchesBank(originalDataUrl) {
+            let banks = appState.cache.banks;
+            if (!banks || banks.length === 0) {
+                const { data } = await sbClient.from('banks').select('*');
+                banks = data || [];
+                appState.cache.banks = banks;
+            }
+            if (banks.length === 0) {
+                throw new Error('ร้านยังไม่ได้ตั้งค่าบัญชีธนาคาร กรุณาติดต่อแอดมิน');
+            }
+
+            // โหลดภาพต้นฉบับเพื่อสแกน QR + OCR ให้แม่นยำ
+            const img = await new Promise((resolve, reject) => {
+                const i = new Image();
+                i.onload = () => resolve(i);
+                i.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+                i.src = originalDataUrl;
+            });
+
+            setSlipVerifyStatus('กำลังสแกน QR และอ่านข้อความบนสลิป...', 'loading');
+            const qrData = scanSlipQRCode(img);
+            const hasThaiSlipQR = !!(qrData && (/^00\d{2}/.test(qrData) || qrData.includes('0041') || qrData.includes('0046') || qrData.includes('0038')));
+
+            // เตรียมภาพขนาดพอเหมาะสำหรับ OCR (ภาษาไทย + อังกฤษ)
+            let ocrText = '';
+            if (typeof window.Tesseract !== 'undefined') {
+                const ocrCanvas = document.createElement('canvas');
+                const ocrMax = 1000;
+                let ow = img.width;
+                let oh = img.height;
+                if (ow > ocrMax) {
+                    oh = Math.round(oh * (ocrMax / ow));
+                    ow = ocrMax;
+                }
+                ocrCanvas.width = ow;
+                ocrCanvas.height = oh;
+                const octx = ocrCanvas.getContext('2d');
+                octx.fillStyle = '#ffffff';
+                octx.fillRect(0, 0, ow, oh);
+                octx.drawImage(img, 0, 0, ow, oh);
+
+                const result = await window.Tesseract.recognize(ocrCanvas, 'tha+eng', {
+                    logger: (m) => {
+                        if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                            const pct = Math.round(m.progress * 100);
+                            setSlipVerifyStatus(`กำลังตรวจสอบสลิปและชื่อธนาคาร... ${pct}%`, 'loading');
+                        }
+                    }
+                });
+                ocrText = (result && result.data && result.data.text) ? result.data.text : '';
+            } else if (!hasThaiSlipQR) {
+                throw new Error('ระบบตรวจสอบสลิปโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่');
+            }
+
+            const normText = normalizeForMatch(ocrText);
+
+            // 1. ตรวจสอบว่าเป็นสลิปโอนเงินจริง (ป้องกันการอัปโหลดรูปภาพทั่วไป)
+            let slipHitCount = 0;
+            SLIP_REQUIRED_KEYWORDS.forEach(kw => {
+                if (normText.includes(normalizeForMatch(kw))) slipHitCount++;
+            });
+
+            if (!hasThaiSlipQR && slipHitCount < 2) {
+                throw new Error('รูปนี้ไม่ใช่สลิปโอนเงิน กรุณาแนบเฉพาะรูปสลิปธนาคารเท่านั้น');
+            }
+
+            // 2. ตรวจสอบว่าชื่อธนาคารบนสลิปตรงกับบัญชีธนาคารของร้านอย่างน้อย 1 บัญชี
+            let matchedBank = null;
+            for (const bank of banks) {
+                const normBankName = normalizeForMatch(bank.bank_name);
+                const normBankClean = normBankName.replace(/^ธนาคาร/, '');
+                const candidates = [normBankName];
+                if (normBankClean.length >= 2) candidates.push(normBankClean);
+
+                // เพิ่มคำพ้องของธนาคารนั้น (เช่น กสิกรไทย -> kbank, k+, kasikorn)
+                const matchedAlias = BANK_ALIASES.find(a =>
+                    a.keywords.some(k => normBankName.includes(normalizeForMatch(k)) || normalizeForMatch(k).includes(normBankClean))
+                );
+                if (matchedAlias) {
+                    matchedAlias.keywords.forEach(k => candidates.push(normalizeForMatch(k)));
+                }
+
+                // เช็กจากข้อความ OCR
+                const textMatched = candidates.some(c => c.length >= 2 && normText.includes(c));
+                // เช็กจากรหัสธนาคารใน QR Code สลิปไทย (ถ้ามี)
+                const qrBankMatched = !!(hasThaiSlipQR && matchedAlias && matchedAlias.code.length === 3 && qrData.includes('0103' + matchedAlias.code));
+
+                if (textMatched || qrBankMatched) {
+                    matchedBank = bank;
+                    break;
+                }
+            }
+
+            if (!matchedBank) {
+                const allowedNames = banks.map(b => b.bank_name).join(', ');
+                throw new Error(`สลิปไม่ตรงกับชื่อธนาคารของร้าน (${allowedNames})`);
+            }
+
+            return { matchedBank, qrData };
+        }
 
         function handleImageSelect(event) {
             const file = event.target.files[0];
@@ -1298,8 +1535,9 @@
             const reader = new FileReader();
             reader.readAsDataURL(file);
             reader.onload = (e) => {
+                currentOriginalImage = e.target.result;
                 const img = new Image();
-                img.src = e.target.result;
+                img.src = currentOriginalImage;
                 img.onload = () => {
                     const canvas = document.createElement('canvas');
                     const MAX_WIDTH = 480;
@@ -1326,6 +1564,7 @@
 
                     document.getElementById('slip-preview-img').src = currentCompressedImage;
                     document.getElementById('compress-info').textContent = `บีบอัดจาก ${origSize}KB เหลือ ~${newSize}KB`;
+                    setSlipVerifyStatus('', '');
 
                     document.getElementById('upload-prompt').classList.add('hidden');
                     document.getElementById('preview-area').classList.remove('hidden');
@@ -1337,6 +1576,8 @@
         function resetUpload() {
             document.getElementById('slip-input').value = '';
             currentCompressedImage = null;
+            currentOriginalImage = null;
+            setSlipVerifyStatus('', '');
             document.getElementById('upload-prompt').classList.remove('hidden');
             document.getElementById('preview-area').classList.add('hidden');
         }
@@ -1353,16 +1594,21 @@
         }
 
         async function submitSlip() {
-            if (!currentCompressedImage || appState.isProcessing) return;
+            if (!currentCompressedImage || !currentOriginalImage || appState.isProcessing) return;
             appState.isProcessing = true;
 
             const btnSub = document.getElementById('btn-submit-slip');
             const btnCan = document.getElementById('btn-cancel-slip');
             btnSub.disabled = true;
             btnCan.disabled = true;
-            btnSub.textContent = 'กำลังอัปโหลด...';
+            btnSub.textContent = 'กำลังตรวจสอบสลิป...';
 
             try {
+                // ขั้นที่ 1: ตรวจสอบว่าเป็นสลิปจริงและตรงกับชื่อธนาคารของร้าน
+                const verifyResult = await verifySlipMatchesBank(currentOriginalImage);
+                setSlipVerifyStatus(`ตรวจสอบผ่าน! ตรงกับธนาคาร ${verifyResult.matchedBank.bank_name}`, 'success');
+                btnSub.textContent = 'กำลังบันทึก...';
+
                 let finalImageUrl = currentCompressedImage;
 
                 // ลองอัปโหลดเข้า Storage Bucket 'slips' หากยังไม่ได้สร้าง Bucket จะบันทึกรูปที่บีบอัดแล้วแทนอัตโนมัติ
@@ -1394,26 +1640,35 @@
                     }
                 }
 
+                // บันทึกสลิปพร้อมสถานะ 'pending' (รอตรวจ) และรองรับกรณีฐานข้อมูลยังไม่มีคอลัมน์ status
+                let slipRes = await sbClient.from('slips').insert({
+                    user_id: appState.session.user.id,
+                    image_url: finalImageUrl,
+                    status: 'pending'
+                });
+                if (slipRes.error && /status/i.test(slipRes.error.message || '')) {
+                    slipRes = await sbClient.from('slips').insert({
+                        user_id: appState.session.user.id,
+                        image_url: finalImageUrl
+                    });
+                }
+                if (slipRes.error) throw new Error('บันทึกข้อมูลสลิปล้มเหลว: ' + slipRes.error.message);
+
                 const currentPoints = (appState.profile && appState.profile.points) ? appState.profile.points : 0;
                 const newPoints = currentPoints + 1;
 
-                const [slipRes, profRes] = await Promise.all([
-                    sbClient.from('slips').insert({
-                        user_id: appState.session.user.id,
-                        image_url: finalImageUrl
-                    }),
+                const [profRes] = await Promise.all([
                     sbClient.from('profiles')
                         .update({ points: newPoints })
                         .eq('id', appState.session.user.id),
                     sbClient.from('history').insert({
                         user_id: appState.session.user.id,
-                        action: 'อัปโหลดสลิป',
+                        action: `อัปโหลดสลิป (${verifyResult.matchedBank.bank_name})`,
                         amount: 1,
                         type: 'earn'
                     })
                 ]);
 
-                if (slipRes.error) throw new Error('บันทึกข้อมูลสลิปล้มเหลว: ' + slipRes.error.message);
                 if (profRes.error) throw new Error('อัปเดตแต้มล้มเหลว');
 
                 if (appState.profile) appState.profile.points = newPoints;
@@ -1422,10 +1677,11 @@
                 document.getElementById('display-user-points').textContent = newPoints;
                 renderStampCard(true);
 
-                showToast('ปั๊มแต้ม +1 สำเร็จ!', 'success');
+                showToast('ตรวจสลิปผ่าน! ปั๊มแต้ม +1 สำเร็จ', 'success');
                 resetUpload();
             } catch (e) {
                 console.error(e);
+                setSlipVerifyStatus(e.message || 'ตรวจสอบสลิปไม่ผ่าน', 'error');
                 showToast(e.message || 'อัปโหลดไม่สำเร็จ', 'error');
             } finally {
                 appState.isProcessing = false;
@@ -1445,20 +1701,17 @@
                     sbClient.from('rewards').select('stock').eq('id', reward.id).single()
                 ]);
 
-                const latestProfile = profRes.data;
-                const latestReward = rewRes.data;
-
-                if (!latestProfile || latestProfile.points < reward.points) {
-                    throw new Error('แต้มไม่เพียงพอ');
+                if (!profRes.data || profRes.data.points < reward.points) {
+                    throw new Error('แต้มสะสมไม่เพียงพอ');
                 }
-                if (!latestReward || latestReward.stock <= 0) {
+                if (!rewRes.data || rewRes.data.stock <= 0) {
                     throw new Error('ของรางวัลหมดแล้ว');
                 }
 
-                const newPoints = latestProfile.points - reward.points;
-                const newStock = latestReward.stock - 1;
+                const newPoints = profRes.data.points - reward.points;
+                const newStock = rewRes.data.stock - 1;
 
-                const [updateProfRes] = await Promise.all([
+                const [upProf, upRew] = await Promise.all([
                     sbClient.from('profiles').update({ points: newPoints }).eq('id', appState.session.user.id),
                     sbClient.from('rewards').update({ stock: newStock }).eq('id', reward.id),
                     sbClient.from('history').insert({
@@ -1468,37 +1721,33 @@
                         type: 'spend'
                     })
                 ]);
-                if (updateProfRes.error) throw updateProfRes.error;
 
-                appState.profile.points = newPoints;
+                if (upProf.error) throw upProf.error;
+                if (upRew.error) throw upRew.error;
+
+                if (appState.profile) appState.profile.points = newPoints;
                 appState.cache.history = null;
-                if (appState.cache.rewards) {
-                    const target = appState.cache.rewards.find(r => r.id === reward.id);
-                    if (target) target.stock = newStock;
-                    renderRewardsGridUI(appState.cache.rewards);
-                }
                 document.getElementById('display-user-points').textContent = newPoints;
                 renderStampCard(false);
                 showToast(`แลก ${reward.name} สำเร็จ!`, 'success');
+                fetchAndRenderRewards();
             } catch (e) {
                 console.error(e);
-                showToast(e.message || 'เกิดข้อผิดพลาดในการแลกของรางวัล', 'error');
+                showToast(e.message || 'แลกของรางวัลไม่สำเร็จ', 'error');
             } finally {
                 appState.isProcessing = false;
             }
         }
 
         // ==========================================
-        // 7. ADMIN VIEWS & ACTIONS
+        // 7. ADMIN UI & ACTIONS
         // ==========================================
         function switchAdminTab(tab) {
-            if (!appState.isAdmin) return;
-
-            document.querySelectorAll('.admin-section').forEach(s => s.classList.add('hidden'));
-            const active = document.getElementById(`admin-tab-${tab}`);
-            if (active) {
-                active.classList.remove('hidden');
-                active.classList.add('fade-in');
+            document.querySelectorAll('.admin-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`admin-tab-${tab}`);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.add('fade-in');
             }
 
             document.querySelectorAll('.admin-tab').forEach(btn => {
@@ -1512,39 +1761,37 @@
             });
 
             if (tab === 'settings') renderAdminSettingsUI();
-            if (tab === 'slips') {
-                appState.selectedSlipUserId = null;
-                renderAdminSlips();
-            }
+            if (tab === 'slips') renderAdminSlips();
             if (tab === 'customers') renderAdminCustomers();
             if (tab === 'banks') renderAdminBanksList();
             if (tab === 'rewards') renderAdminRewardsList();
         }
 
-        // --- Admin: Settings ---
         function renderAdminSettingsUI() {
-            const enabledEl = document.getElementById('setting-system-enabled');
-            if (enabledEl) enabledEl.checked = !!appState.settings.system_enabled;
-            const modeInput = document.querySelector(`input[name="acc-mode"][value="${appState.settings.acc_mode || 'slip'}"]`);
-            if (modeInput) modeInput.checked = true;
+            const toggle = document.getElementById('setting-system-enabled');
+            if (toggle) toggle.checked = !!(appState.settings && appState.settings.system_enabled);
+            const mode = (appState.settings && appState.settings.acc_mode) ? appState.settings.acc_mode : 'slip';
+            const radio = document.querySelector(`input[name="acc-mode"][value="${mode}"]`);
+            if (radio) radio.checked = true;
             updateLiveStatusIndicators();
         }
 
-        let settingsTimeout;
+        let settingsTimeout = null;
         function updateSettings() {
             clearTimeout(settingsTimeout);
             settingsTimeout = setTimeout(async () => {
                 const system_enabled = document.getElementById('setting-system-enabled').checked;
-                const modeEl = document.querySelector('input[name="acc-mode"]:checked');
-                const acc_mode = modeEl ? modeEl.value : 'slip';
+                const checkedRadio = document.querySelector('input[name="acc-mode"]:checked');
+                const acc_mode = checkedRadio ? checkedRadio.value : 'slip';
+
+                appState.settings = { system_enabled, acc_mode };
+                updateLiveStatusIndicators();
 
                 try {
                     const { error } = await sbClient.from('settings')
                         .update({ system_enabled, acc_mode })
                         .eq('id', 1);
                     if (error) throw error;
-                    appState.settings = { system_enabled, acc_mode };
-                    updateLiveStatusIndicators();
                     showToast('บันทึกการตั้งค่าแล้ว', 'success');
                 } catch (e) {
                     console.error(e);
@@ -1553,12 +1800,125 @@
             }, 300);
         }
 
-        // --- Admin: Slips (Grouped by Customer + Detail View) ---
-        function openSlipImageModal(imgUrl, username, createdAt) {
+        // --- Admin: Slips (Grouped by Customer + Detail View + รอตรวจ/ตรวจแล้ว) ---
+        function getLocalSlipStatusMap() {
+            try {
+                return JSON.parse(safeStorage.getItem('pj_slip_status_fallback') || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function setLocalSlipStatus(slipId, status) {
+            try {
+                const map = getLocalSlipStatusMap();
+                map[slipId] = status;
+                safeStorage.setItem('pj_slip_status_fallback', JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function getSlipStatus(slip) {
+            if (slip && (slip.status === 'verified' || slip.status === 'pending')) {
+                return slip.status;
+            }
+            const fallback = getLocalSlipStatusMap();
+            return fallback[slip.id] === 'verified' ? 'verified' : 'pending';
+        }
+
+        function updateModalSlipStatusUI(slip, username) {
+            const status = getSlipStatus(slip);
+            const isVerified = status === 'verified';
+            const badge = document.getElementById('slip-modal-status-badge');
+            const toggleBtn = document.getElementById('btn-modal-toggle-status');
+
+            if (badge) {
+                badge.textContent = isVerified ? 'ตรวจแล้ว' : 'รอตรวจ';
+                badge.className = isVerified
+                    ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200'
+                    : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200';
+            }
+
+            if (toggleBtn) {
+                toggleBtn.innerHTML = '';
+                if (isVerified) {
+                    toggleBtn.className = 'flex-1 py-2.5 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 text-sm font-medium hover:bg-amber-100 transition flex items-center justify-center gap-1.5';
+                    toggleBtn.appendChild(el('i', { className: 'ph ph-clock text-lg' }));
+                    toggleBtn.appendChild(document.createTextNode('เปลี่ยนเป็น รอตรวจ'));
+                } else {
+                    toggleBtn.className = 'flex-1 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition flex items-center justify-center gap-1.5 shadow-sm';
+                    toggleBtn.appendChild(el('i', { className: 'ph ph-check-circle text-lg' }));
+                    toggleBtn.appendChild(document.createTextNode('ยืนยันว่า ตรวจแล้ว'));
+                }
+                toggleBtn.onclick = async () => {
+                    await toggleSlipStatus(slip);
+                    updateModalSlipStatusUI(slip, username);
+                };
+            }
+        }
+
+        function openSlipImageModal(slip, username) {
             document.getElementById('slip-modal-user').textContent = `สลิปจาก: ${username}`;
-            document.getElementById('slip-modal-date').textContent = formatDate(createdAt);
-            document.getElementById('slip-modal-img').src = imgUrl;
+            document.getElementById('slip-modal-date').textContent = formatDate(slip.created_at);
+            document.getElementById('slip-modal-img').src = slip.image_url;
+            updateModalSlipStatusUI(slip, username);
             document.getElementById('slip-modal').classList.remove('hidden');
+        }
+
+        function setSlipStatusFilter(filter) {
+            appState.slipStatusFilter = filter;
+            const btns = {
+                all: document.getElementById('filter-slip-all'),
+                pending: document.getElementById('filter-slip-pending'),
+                verified: document.getElementById('filter-slip-verified')
+            };
+            if (btns.all) btns.all.className = filter === 'all'
+                ? 'slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-blue-500 text-white transition whitespace-nowrap'
+                : 'slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 transition whitespace-nowrap';
+            if (btns.pending) btns.pending.className = filter === 'pending'
+                ? 'slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500 text-white transition whitespace-nowrap'
+                : 'slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-600 border border-amber-200 transition whitespace-nowrap';
+            if (btns.verified) btns.verified.className = filter === 'verified'
+                ? 'slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500 text-white transition whitespace-nowrap'
+                : 'slip-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-200 transition whitespace-nowrap';
+
+            if (appState.selectedSlipUserId) {
+                renderCustomerSlipsDetailUI(appState.selectedSlipUserId);
+            }
+        }
+
+        async function toggleSlipStatus(slip) {
+            if (appState.isProcessing) return;
+            appState.isProcessing = true;
+
+            const currentStatus = getSlipStatus(slip);
+            const nextStatus = currentStatus === 'verified' ? 'pending' : 'verified';
+
+            try {
+                const { data, error } = await sbClient.from('slips')
+                    .update({ status: nextStatus })
+                    .eq('id', slip.id)
+                    .select();
+
+                slip.status = nextStatus;
+                setLocalSlipStatus(slip.id, nextStatus);
+
+                if (error || !data || data.length === 0) {
+                    showToast(`เปลี่ยนสถานะเป็น "${nextStatus === 'verified' ? 'ตรวจแล้ว' : 'รอตรวจ'}" แล้ว (รัน SQL เพิ่มคอลัมน์ status เพื่อซิงก์ทุกเครื่อง)`, 'info');
+                } else {
+                    showToast(`อัปเดตสถานะเป็น "${nextStatus === 'verified' ? 'ตรวจแล้ว' : 'รอตรวจ'}" แล้ว`, 'success');
+                }
+
+                if (appState.selectedSlipUserId) {
+                    renderCustomerSlipsDetailUI(appState.selectedSlipUserId);
+                } else {
+                    renderSlipsOverviewUI();
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('อัปเดตสถานะสลิปไม่สำเร็จ', 'error');
+            } finally {
+                appState.isProcessing = false;
+            }
         }
 
         function backToSlipsOverview() {
@@ -1570,22 +1930,34 @@
 
         function openCustomerSlipsDetail(userId) {
             appState.selectedSlipUserId = userId;
+            appState.slipStatusFilter = 'all';
             document.getElementById('admin-slips-overview').classList.add('hidden');
             document.getElementById('admin-slips-detail').classList.remove('hidden');
-            renderCustomerSlipsDetailUI(userId);
+            setSlipStatusFilter('all');
         }
 
         function renderSlipsOverviewUI() {
             const list = document.getElementById('admin-slip-list');
             const countEl = document.getElementById('admin-slip-count');
+            const pendingCountEl = document.getElementById('admin-slip-pending-count');
+            const verifiedCountEl = document.getElementById('admin-slip-verified-count');
             const slips = appState.cache.adminSlips || [];
             const profileMap = appState.cache.adminProfilesMap || {};
 
+            let totalPending = 0;
+            let totalVerified = 0;
+            slips.forEach(s => {
+                if (getSlipStatus(s) === 'verified') totalVerified++;
+                else totalPending++;
+            });
+
             countEl.textContent = `รวม ${slips.length} ใบ`;
+            if (pendingCountEl) pendingCountEl.textContent = `รอตรวจ ${totalPending}`;
+            if (verifiedCountEl) verifiedCountEl.textContent = `ตรวจแล้ว ${totalVerified}`;
             list.innerHTML = '';
 
             if (slips.length === 0) {
-                list.appendChild(el('p', { className: 'text-center text-slate-400 text-sm py-6', textContent: 'ยังไม่มีสลิปที่อัปโหลด' }));
+                list.appendChild(el('p', { className: 'col-span-full text-center text-slate-400 text-sm py-6', textContent: 'ยังไม่มีสลิปที่อัปโหลด' }));
                 return;
             }
 
@@ -1596,23 +1968,29 @@
                     groupedMap.set(s.user_id, {
                         userId: s.user_id,
                         slips: [],
+                        pendingCount: 0,
+                        verifiedCount: 0,
                         latestDate: s.created_at
                     });
                 }
-                groupedMap.get(s.user_id).slips.push(s);
+                const g = groupedMap.get(s.user_id);
+                g.slips.push(s);
+                if (getSlipStatus(s) === 'verified') g.verifiedCount++;
+                else g.pendingCount++;
             });
 
             const groups = Array.from(groupedMap.values());
             groups.forEach(group => {
                 const profile = profileMap[group.userId] || { id: group.userId, username: 'ไม่ทราบชื่อ', points: 0 };
                 const slipCount = group.slips.length;
+                const hasPending = group.pendingCount > 0;
 
                 list.appendChild(
                     el('div', {
                         className: 'bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 hover:shadow-md transition cursor-pointer flex flex-col gap-3',
                         onclick: () => openCustomerSlipsDetail(group.userId)
                     },
-                        el('div', { className: 'flex items-center justify-between gap-3' },
+                        el('div', { className: 'flex items-center justify-between gap-2' },
                             el('div', { className: 'flex items-center gap-3 min-w-0' },
                                 el('div', {
                                     className: 'w-11 h-11 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0',
@@ -1629,19 +2007,23 @@
                                 )
                             ),
                             el('span', {
-                                className: 'px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold flex-shrink-0 inline-flex items-center gap-1.5'
+                                className: hasPending
+                                    ? 'px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200 text-[11px] font-bold flex-shrink-0 inline-flex items-center gap-1.5'
+                                    : 'px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-[11px] font-bold flex-shrink-0 inline-flex items-center gap-1'
                             },
-                                el('span', { className: 'relative flex h-2 w-2' },
-                                    el('span', { className: 'animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75' }),
-                                    el('span', { className: 'relative inline-flex rounded-full h-2 w-2 bg-blue-500 led-glow-blue' })
-                                ),
-                                `${slipCount} ใบ`
+                                hasPending
+                                    ? el('span', { className: 'relative flex h-2 w-2' },
+                                        el('span', { className: 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75' }),
+                                        el('span', { className: 'relative inline-flex rounded-full h-2 w-2 bg-amber-500 led-glow-amber' })
+                                    )
+                                    : el('i', { className: 'ph-fill ph-check-circle text-sm' }),
+                                hasPending ? `รอตรวจ ${group.pendingCount}` : 'ตรวจแล้วทั้งหมด'
                             )
                         ),
-                        el('div', { className: 'flex items-center justify-between pt-2 border-t border-slate-100 text-xs' },
-                            el('span', { className: 'text-[11px] text-slate-400', textContent: `ล่าสุด: ${formatDate(group.latestDate)}` }),
+                        el('div', { className: 'flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs' },
+                            el('span', { className: 'text-[11px] text-slate-400', textContent: `ตรวจแล้ว ${group.verifiedCount}/${slipCount} • ล่าสุด: ${formatDate(group.latestDate)}` }),
                             el('span', { className: 'text-blue-500 font-medium flex items-center gap-1' },
-                                'กดเข้าเพื่อตรวจสอบสลิป',
+                                'กดเข้าตรวจสลิป',
                                 el('i', { className: 'ph ph-caret-right' })
                             )
                         )
@@ -1651,14 +2033,24 @@
         }
 
         function renderCustomerSlipsDetailUI(userId) {
-            const slips = (appState.cache.adminSlips || []).filter(s => s.user_id === userId);
+            const allUserSlips = (appState.cache.adminSlips || []).filter(s => s.user_id === userId);
             const profile = (appState.cache.adminProfilesMap && appState.cache.adminProfilesMap[userId])
                 ? appState.cache.adminProfilesMap[userId]
                 : { id: userId, username: 'ไม่ทราบชื่อ', points: 0 };
 
+            const pendingNum = allUserSlips.filter(s => getSlipStatus(s) !== 'verified').length;
+            const verifiedNum = allUserSlips.filter(s => getSlipStatus(s) === 'verified').length;
+
             document.getElementById('detail-slip-username').textContent = profile.username;
-            document.getElementById('detail-slip-count').textContent = slips.length;
+            document.getElementById('detail-slip-count').textContent = allUserSlips.length;
             document.getElementById('detail-slip-points').textContent = profile.points || 0;
+
+            const fAll = document.getElementById('filter-slip-all');
+            const fPend = document.getElementById('filter-slip-pending');
+            const fVer = document.getElementById('filter-slip-verified');
+            if (fAll) fAll.textContent = `ทั้งหมด (${allUserSlips.length})`;
+            if (fPend) fPend.textContent = `รอตรวจ (${pendingNum})`;
+            if (fVer) fVer.textContent = `ตรวจแล้ว (${verifiedNum})`;
 
             const actionBox = document.getElementById('detail-slip-point-actions');
             actionBox.innerHTML = '';
@@ -1679,20 +2071,32 @@
                 }, el('i', { className: 'ph ph-plus' }))
             );
 
+            const filteredSlips = allUserSlips.filter(s => {
+                if (appState.slipStatusFilter === 'pending') return getSlipStatus(s) !== 'verified';
+                if (appState.slipStatusFilter === 'verified') return getSlipStatus(s) === 'verified';
+                return true;
+            });
+
             const grid = document.getElementById('admin-slip-detail-grid');
             grid.innerHTML = '';
 
-            if (slips.length === 0) {
-                grid.appendChild(el('p', { className: 'col-span-2 text-center text-slate-400 text-sm py-8', textContent: 'ลูกค้ารายนี้ไม่มีสลิปเหลืออยู่แล้ว' }));
+            if (filteredSlips.length === 0) {
+                grid.appendChild(el('p', {
+                    className: 'col-span-full text-center text-slate-400 text-sm py-8',
+                    textContent: allUserSlips.length === 0 ? 'ลูกค้ารายนี้ไม่มีสลิปเหลืออยู่แล้ว' : 'ไม่มีสลิปในหมวดสถานะนี้'
+                }));
                 return;
             }
 
-            slips.forEach((s, index) => {
+            filteredSlips.forEach((s) => {
+                const origIdx = allUserSlips.indexOf(s);
+                const isVerified = getSlipStatus(s) === 'verified';
+
                 grid.appendChild(
-                    el('div', { className: 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col' },
+                    el('div', { className: `bg-white rounded-2xl border shadow-sm overflow-hidden flex flex-col ${isVerified ? 'border-emerald-200' : 'border-amber-200'}` },
                         el('div', {
                             className: 'relative bg-slate-50 aspect-[3/4] cursor-pointer overflow-hidden',
-                            onclick: () => openSlipImageModal(s.image_url, profile.username, s.created_at)
+                            onclick: () => openSlipImageModal(s, profile.username)
                         },
                             el('img', {
                                 src: s.image_url,
@@ -1701,25 +2105,45 @@
                             }),
                             el('span', {
                                 className: 'absolute top-2 left-2 bg-slate-900/60 text-white text-[10px] font-medium px-2 py-0.5 rounded-full backdrop-blur-xs',
-                                textContent: `#${slips.length - index}`
-                            })
+                                textContent: `#${allUserSlips.length - origIdx}`
+                            }),
+                            el('span', {
+                                className: isVerified
+                                    ? 'absolute top-2 right-2 bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1'
+                                    : 'absolute top-2 right-2 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1'
+                            },
+                                el('i', { className: isVerified ? 'ph-fill ph-check-circle text-xs' : 'ph-fill ph-clock text-xs' }),
+                                isVerified ? 'ตรวจแล้ว' : 'รอตรวจ'
+                            )
                         ),
-                        el('div', { className: 'p-2.5 flex items-center justify-between gap-1 bg-white' },
-                            el('div', { className: 'min-w-0' },
-                                el('p', { className: 'text-[10px] text-slate-400 truncate', textContent: formatDate(s.created_at) }),
+                        el('div', { className: 'p-2.5 flex flex-col gap-2 bg-white' },
+                            el('div', { className: 'flex items-center justify-between gap-1' },
+                                el('div', { className: 'min-w-0' },
+                                    el('p', { className: 'text-[10px] text-slate-400 truncate', textContent: formatDate(s.created_at) }),
+                                    el('button', {
+                                        type: 'button',
+                                        className: 'text-[11px] text-blue-500 font-medium hover:underline',
+                                        onclick: () => openSlipImageModal(s, profile.username),
+                                        textContent: 'ดูรูปเต็ม'
+                                    })
+                                ),
                                 el('button', {
                                     type: 'button',
-                                    className: 'text-[11px] text-blue-500 font-medium hover:underline',
-                                    onclick: () => openSlipImageModal(s.image_url, profile.username, s.created_at),
-                                    textContent: 'ดูรูปเต็ม'
-                                })
+                                    className: 'w-7 h-7 rounded-full text-red-400 hover:bg-red-50 hover:text-red-500 transition flex items-center justify-center flex-shrink-0',
+                                    title: 'ลบสลิปนี้',
+                                    onclick: () => deleteSlip(s.id)
+                                }, el('i', { className: 'ph ph-trash text-sm' }))
                             ),
                             el('button', {
                                 type: 'button',
-                                className: 'w-7 h-7 rounded-full text-red-400 hover:bg-red-50 hover:text-red-500 transition flex items-center justify-center flex-shrink-0',
-                                title: 'ลบสลิปนี้',
-                                onclick: () => deleteSlip(s.id)
-                            }, el('i', { className: 'ph ph-trash text-sm' }))
+                                className: isVerified
+                                    ? 'w-full py-1.5 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 text-[11px] font-bold hover:bg-amber-50 hover:text-amber-600 hover:border-amber-200 transition flex items-center justify-center gap-1'
+                                    : 'w-full py-1.5 rounded-xl bg-emerald-500 text-white text-[11px] font-bold hover:bg-emerald-600 transition flex items-center justify-center gap-1 shadow-xs',
+                                onclick: () => toggleSlipStatus(s)
+                            },
+                                el('i', { className: isVerified ? 'ph-fill ph-check-circle' : 'ph ph-check' }),
+                                isVerified ? 'ตรวจแล้ว' : 'กดยืนยันตรวจแล้ว'
+                            )
                         )
                     )
                 );
@@ -2314,6 +2738,7 @@
                 flakes.push(createFlake(true));
             }
             window.addEventListener('resize', resizeCanvas);
+            window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 150));
 
             function animateSnow() {
                 ctx.clearRect(0, 0, width, height);
